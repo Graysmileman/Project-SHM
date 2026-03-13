@@ -4,12 +4,8 @@ session_start();
 require_once __DIR__ . "/config.php";
 require_once __DIR__ . "/db/db_connect.php";
 
-if (isset($_SESSION['user'])) {
-  if ($_SESSION['user']['role'] === 'admin') {
-    header("Location: " . url("admin/index.php"));
-  } else {
-    header("Location: " . url("index.php"));
-  }
+if (isset($_SESSION['user']) && ($_SESSION['user']['role'] ?? '') === 'admin') {
+  header("Location: " . url("admin/index.php"));
   exit;
 }
 
@@ -24,31 +20,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $u = $stmt->fetch();
 
   if (!$u || !password_verify($pass, $u['password_hash'])) {
-
     $error = "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
-
   } elseif ($u['status'] !== 'active') {
-
     $error = "บัญชีถูกระงับการใช้งาน";
-
+  } elseif ($u['role'] !== 'admin') {
+    $error = "บัญชีนี้ไม่ใช่แอดมิน";
   } else {
-
     session_regenerate_id(true);
-
     $_SESSION['user'] = [
       'id' => $u['id'],
       'email' => $u['email'],
       'display_name' => $u['display_name'],
       'role' => $u['role'],
     ];
-
-    // แยกหน้าตาม role
-    if ($u['role'] === 'admin') {
-      header("Location: " . url("admin/index.php"));
-    } else {
-      header("Location: " . url("index.php"));
-    }
-
+    header("Location: " . url("admin/index.php"));
     exit;
   }
 }
@@ -72,6 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="d-flex align-items-center justify-content-center p-3">
   <div class="card p-4" style="max-width:420px; width:100%;">
     <h4 class="mb-1">Second-Hand Market</h4>
+    <div class="text-muted mb-3">Admin Login</div>
 
     <form method="post" autocomplete="off">
       <div class="mb-3">
